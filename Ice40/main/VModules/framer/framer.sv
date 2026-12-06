@@ -10,11 +10,11 @@ Rounding:                                 = 256 bit
 */
 
 /*
-IDLE:     1kHz
-LAUNCH:   1kHz
-COAST:    1kHz
-APOGEE:   500Hz
-DESCENT:  500Hz
+IDLE:     1kHz \
+LAUNCH:   1kHz | -> fast rate
+COAST:    1kHz /
+APOGEE:   500Hz \
+DESCENT:  500Hz / -> slow rate
 LANDED:   0Hz
 */
 module framer 
@@ -43,6 +43,7 @@ module framer
     localparam MAXBIT = $clog2(hz2count(SLOW_RATE));
 
     logic [MAXBIT-1:0] maxval, count;
+    localparam [MAXBIT-1:0] ONE = {{(MAXBIT-1){1'b0}}, 1'b1};
     logic tick;
     
     count_up_to #(MAXBIT) counter (
@@ -55,7 +56,7 @@ module framer
         .out(dataout)
     );
 
-    assign tick = (count == maxval) && (state != LANDED) && (enable);
+    assign tick = (count == maxval - ONE) && (state != LANDED) && (enable);
 
     assign maxval = (state == IDLE || state == LAUNCH || state == COAST) ? MAXBIT'(hz2count(FAST_RATE) - 1) : 
                         (state == APOGEE || state == DESCENT) ? MAXBIT'(hz2count(SLOW_RATE) - 1): 
