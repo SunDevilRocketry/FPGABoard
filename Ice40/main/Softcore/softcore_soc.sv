@@ -43,6 +43,11 @@ module softcore_soc (
     assign reg_dat_we = (mem_valid && mem_addr == 32'h3000_1100 && mem_wstrb[0]);
     assign reg_dat_re = (mem_valid && mem_addr == 32'h3000_1100 && ~|mem_wstrb);
 
+    //Softcore SPI driver logics
+
+    logic SC_SCLK, SC_MISO, SC_MOSI, SC_NCS;
+    logic SEL_IMU, SEL_BARO, SEL_FLASH;
+
     SB_SPRAM256KA spram0_lo (
         .ADDRESS(mem_addr[15:2]),
         .DATAIN(mem_wdata[15:0]),
@@ -207,10 +212,28 @@ module softcore_soc (
                                 4'h1: begin
                                     if (mem_wstrb[0]) 
                                         count_reset <= mem_wdata[0];
-                                    bus_rdata<= {31'b0, count_reset};
+                                    bus_rdata <= {31'b0, count_reset};
                                 end
                                 4'h2: bus_rdata <= count[31:0];
                                 4'h3: bus_rdata <= count[63:32];
+                                default: bus_rdata <= 32'h0000_0000;
+                            endcase
+                        end
+                        4'h4: begin
+                            case(mem_addr[11:8])
+                                4'h0: begin
+                                    if (mem_wstrb[0]) begin
+                                        SEL_IMU   <= mem_wdata[0];
+                                        SEL_BARO  <= mem_wdata[1];
+                                        SEL_FLASH <= mem_wdata[2];
+                                    end
+                                    bus_rdata <= {29'b0, SEL_IMU, SEL_BARO, SEL_FLASH};
+                                end
+                                4'h1: begin
+                                    if (mem_wstrb[0])
+                                        {SC_SCLK, SC_MISO, SC_MOSI, SC_NCS} <= mem_wdata[3:0];
+                                    bus_rdata <= {28'b0, SC_MISO, SC_MOSI, SC_SCLK, SC_NCS};
+                                end
                                 default: bus_rdata <= 32'h0000_0000;
                             endcase
                         end

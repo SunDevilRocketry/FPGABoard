@@ -1,6 +1,7 @@
 #include <stdint.h>
 #include "UART.h"
 #include "TIMER.h"
+#include "SC_SPI.h"
 
 int main(void){
     volatile uint32_t *leds = (volatile uint32_t *)0x30000000;

@@ -17,6 +17,8 @@
  *
  */
 
+// verilator lint_off WIDTHEXPAND
+// verilator lint_off WIDTHTRUNC
 module simpleuart #(parameter integer DEFAULT_DIV = 1) (
 	input clk,
 	input resetn,
