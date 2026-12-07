@@ -118,6 +118,14 @@ module softcore_soc (
         .reg_dat_we(reg_dat_we), .reg_dat_re(reg_dat_re), .reg_dat_di(mem_wdata), .reg_dat_do(reg_dat_do), .reg_dat_wait(reg_dat_wait)
     );
 
+    logic [63:0] count;
+    logic count_enable, count_reset;
+    counter #(64) counter(
+        .clk(clk), .enable(count_enable), .reset(resetn|count_reset),
+
+        .count(count)
+    );
+
     picorv32 #(
         .ENABLE_COUNTERS        (0),
         .ENABLE_COUNTERS64      (0),
@@ -186,6 +194,23 @@ module softcore_soc (
                                 4'h0: bus_rdata <= reg_div_do;
                                 //read from data register
                                 4'h1: bus_rdata <= reg_dat_do;
+                                default: bus_rdata <= 32'h0000_0000;
+                            endcase
+                        end
+                        4'h2: begin
+                            case(mem_addr[11:8])
+                                4'h0: begin
+                                    if (mem_wstrb[0]) 
+                                        count_enable <= mem_wdata[0];
+                                    bus_rdata <= {31'b0, count_enable};
+                                end
+                                4'h1: begin
+                                    if (mem_wstrb[0]) 
+                                        count_reset <= mem_wdata[0];
+                                    bus_rdata<= {31'b0, count_reset};
+                                end
+                                4'h2: bus_rdata <= count[31:0];
+                                4'h3: bus_rdata <= count[63:32];
                                 default: bus_rdata <= 32'h0000_0000;
                             endcase
                         end
