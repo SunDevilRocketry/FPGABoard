@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-#define NCS 0
+#define NCS 1
 #define SCLK 2
 #define MOSI 4
 

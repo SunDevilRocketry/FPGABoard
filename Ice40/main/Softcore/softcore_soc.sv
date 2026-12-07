@@ -231,7 +231,7 @@ module softcore_soc (
                                 end
                                 4'h1: begin
                                     if (mem_wstrb[0])
-                                        {SC_SCLK, SC_MISO, SC_MOSI, SC_NCS} <= mem_wdata[3:0];
+                                        {SC_MISO, SC_MOSI, SC_SCLK, SC_NCS} <= mem_wdata[3:0];
                                     bus_rdata <= {28'b0, SC_MISO, SC_MOSI, SC_SCLK, SC_NCS};
                                 end
                                 default: bus_rdata <= 32'h0000_0000;

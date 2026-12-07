@@ -34,7 +34,7 @@ uint8_t sc_spi_ncs_low() {
 }
 
 uint8_t sc_spi_ncs_high() {
-    *softcore_spi_addr = SCLK;
+    *softcore_spi_addr = NCS;
 }
 
 uint8_t sc_spi_transfer(uint8_t tx) {

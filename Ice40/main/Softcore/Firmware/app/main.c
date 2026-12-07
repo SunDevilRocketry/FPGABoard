@@ -14,6 +14,11 @@ int main(void){
     UART_getBaudScale();
     *leds = *flash;
     UART_print("APP is APPING\n");
+    sc_spi_ncs_high();
+    for(volatile int i = 0; i < 102; i++) {};
+    sc_spi_ncs_low();
+    sc_spi_transfer((uint8_t)0b10101010);
+    sc_spi_ncs_high();
 
     while (1) {
         n++;
