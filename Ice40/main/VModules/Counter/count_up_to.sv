@@ -4,7 +4,7 @@ module count_up_to
 	parameter N=16
 ) 
 (
-	input [N-1:0] maxval, input clk, rst,
+	input [N-1:0] maxval, input clk, rst, enable,
 	
 	output logic [N-1:0] count
 );

@@ -5,7 +5,14 @@
 // 0x3000_0000 - 0x3000_FFFF  I/O, 4 KB slots
 module softcore_soc (
     input wire clk, spi_miso, uart_rx,
+    input wire imu_miso, baro_miso, flash_miso,
+
     output wire spi_sck, spi_ssn, spi_mosi, uart_tx,
+
+    output logic imu_sck, imu_ncs, imu_mosi,
+    output logic baro_sck, baro_ncs, baro_mosi,
+    output logic flash_sck, flash_ncs, flash_mosi,
+
     output reg [2:0] leds = 3'b000
 );
     // Hold CPU in reset for 255 cycles after power-up
@@ -131,6 +138,62 @@ module softcore_soc (
         .count(count)
     );
 
+    logic ACC_BARO_SCK, ACC_BARO_MOSI, ACC_BARO_NCS, ACC_BARO_MISO, baro_busy, baro_done;
+    logic ACC_IMU_SCK, ACC_IMU_MOSI, ACC_IMU_NCS, ACC_IMU_MISO, imu_busy, imu_done;
+    logic ACC_FLASH_SCK, ACC_FLASH_MOSI, ACC_FLASH_NCS, ACC_FLASH_MISO;
+    logic FRAME_ENABLE, framer_ready;
+
+    logic [95:0] imu_data;
+    logic [47:0] baro_data;
+
+    //selector mux
+    always_comb begin
+        {baro_sck,  baro_mosi,  baro_ncs}  = {ACC_BARO_SCK, ACC_BARO_MOSI, ACC_BARO_NCS};
+        {imu_sck,   imu_mosi,   imu_ncs}   = {ACC_IMU_SCK, ACC_IMU_MOSI, ACC_IMU_NCS};
+        {flash_sck, flash_mosi, flash_ncs} = {ACC_FLASH_SCK, ACC_FLASH_MOSI, ACC_FLASH_NCS};
+        SC_MISO = 1'b0;
+
+        if (SEL_BARO) begin
+            {baro_sck, baro_mosi, baro_ncs} = {SC_SCLK, SC_MOSI, SC_NCS};
+            SC_MISO = baro_miso;
+        end
+        else if (SEL_IMU) begin
+            {imu_sck, imu_mosi, imu_ncs} = {SC_SCLK, SC_MOSI, SC_NCS};
+            SC_MISO = imu_miso;
+        end
+        else if (SEL_FLASH) begin
+            {baro_sck, baro_mosi, baro_ncs} = {SC_SCLK, SC_MOSI, SC_NCS};
+            SC_MISO = flash_miso;
+        end
+    end
+
+    spimaster_new #(.N_BYTES(12)) imu (
+        .clk(clk), .reset(resetn), .start(framer_ready), .addr(7'h03), 
+        .busy(imu_busy), .done(imu_done), .rdata(imu_data),
+
+        .MISO(ACC_IMU_MISO), .MOSI(ACC_IMU_MOSI), .SCLK(ACC_IMU_SCK), .NCS(ACC_IMU_NCS)
+    );
+
+    spimaster_new #(.N_BYTES(6)) baro (
+        .clk(clk), .reset(resetn), .start(framer_ready), .addr(7'h1D), 
+        .busy(baro_busy), .done(baro_done), .rdata(baro_data),
+
+        .MISO(ACC_BARO_MISO), .MOSI(ACC_BARO_MOSI), .SCLK(ACC_BARO_SCK), .NCS(ACC_BARO_NCS)
+    );
+    logic flash_busy;
+    logic [255:0] datain, dataout;
+    logic [2:0] state;
+    framer #(.CLK_HZ(12_000_000), .SLOW_RATE(500), .FAST_RATE(1000), .NUM_BUSY(3)) framer (
+        .datain(datain),
+        .state(state),
+        .enable(FRAME_ENABLE),
+        .reset(resetn),
+        .clk(clk),
+        .busys({imu_busy, baro_busy, flash_busy}),
+        .ready(framer_ready),
+        .dataout(dataout)
+    );
+
     picorv32 #(
         .ENABLE_COUNTERS        (0),
         .ENABLE_COUNTERS64      (0),
@@ -226,12 +289,13 @@ module softcore_soc (
                                         SEL_IMU   <= mem_wdata[0];
                                         SEL_BARO  <= mem_wdata[1];
                                         SEL_FLASH <= mem_wdata[2];
+                                        FRAME_ENABLE <= mem_wdata[3];
                                     end
-                                    bus_rdata <= {29'b0, SEL_IMU, SEL_BARO, SEL_FLASH};
+                                    bus_rdata <= {28'b0, FRAME_ENABLE, SEL_IMU, SEL_BARO, SEL_FLASH};
                                 end
                                 4'h1: begin
                                     if (mem_wstrb[0])
-                                        {SC_MISO, SC_MOSI, SC_SCLK, SC_NCS} <= mem_wdata[3:0];
+                                        {SC_MOSI, SC_SCLK, SC_NCS} <= mem_wdata[2:0];
                                     bus_rdata <= {28'b0, SC_MISO, SC_MOSI, SC_SCLK, SC_NCS};
                                 end
                                 default: bus_rdata <= 32'h0000_0000;

@@ -21,12 +21,14 @@ module framer
 #(
     parameter int CLK_HZ = 12_000_000,
     parameter int FAST_RATE = 1_000,
-    parameter int SLOW_RATE = 500
+    parameter int SLOW_RATE = 500,
+    parameter int NUM_BUSY = 3
 )
 (
     input logic [255:0] datain, 
     input logic [2:0] state,
     input logic enable, reset, clk,
+    input logic [NUM_BUSY-1:0] busys,
 
     output logic ready,
     output logic [255:0] dataout
@@ -47,7 +49,7 @@ module framer
     logic tick;
     
     count_up_to #(MAXBIT) counter (
-        .maxval(maxval), .clk(clk), .rst(reset), .count(count)
+        .maxval(maxval), .clk(clk), .enable(1'b1), .rst(reset), .count(count)
     );
 
     dreg #(256) saver (
@@ -55,8 +57,9 @@ module framer
 
         .out(dataout)
     );
-
-    assign tick = (count == maxval - ONE) && (state != LANDED) && (enable);
+    // verilator lint_off WIDTHTRUNC
+    assign tick = (count == maxval - ONE) && (state != LANDED) && (enable) && (!(busys));
+    // verilator lint_on WIDTHTRUNC
 
     assign maxval = (state == IDLE || state == LAUNCH || state == COAST) ? MAXBIT'(hz2count(FAST_RATE) - 1) : 
                         (state == APOGEE || state == DESCENT) ? MAXBIT'(hz2count(SLOW_RATE) - 1): 

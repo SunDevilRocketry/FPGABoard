@@ -10,6 +10,10 @@ module top (
     // 48 MHz internal osc / 4 = 12 MHz
     wire clk;
     wire [2:0] leds;
+    logic imu_sck, imu_ncs, imu_mosi, imu_miso;
+    logic baro_sck, baro_ncs, baro_mosi, baro_miso;
+    logic flash_sck, flash_ncs, flash_mosi, flash_miso;
+    logic cs, sck, mosi, miso;
 
     /* verilator lint_off PINMISSING */
     SB_HFOSC #(.CLKHF_DIV("0b10")) osc (
@@ -20,12 +24,24 @@ module top (
     softcore_soc soc_inst (
         .clk(clk), 
         .leds(leds),
-        .spi_ssn(spi_ssn),
-        .spi_sck(spi_sck),
-        .spi_mosi(spi_mosi),
-        .spi_miso(spi_miso),
-        .uart_rx(uart_rx),
-        .uart_tx(uart_tx)
+        .spi_ssn(cs),
+        .spi_sck(sck),
+        .spi_mosi(mosi),
+        .spi_miso(miso),
+        .uart_rx(1'b1),
+        .uart_tx(uart_tx),
+        .baro_miso(baro_miso),
+        .baro_mosi(baro_mosi),
+        .baro_ncs(baro_ncs),
+        .baro_sck(baro_sck),
+        .imu_miso(imu_miso),
+        .imu_mosi(imu_mosi),
+        .imu_ncs(imu_ncs),
+        .imu_sck(imu_sck),
+        .flash_miso(flash_miso),
+        .flash_mosi(flash_mosi),
+        .flash_ncs(flash_ncs),
+        .flash_sck(flash_sck)
     );
 
     // LED pins are current sinks (driven through this block). leds[i] = 1 is ON
